@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Baralho de Desafios</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#170D10">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Cinzel:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine-black: #170D10;
+    --wine: #2B1219;
+    --wine-2: #3A1620;
+    --blush: #E8B4B8;
+    --gold: #C9A15E;
+    --gold-dim: #8C7442;
+    --cream: #F2E9E4;
+    --cream-dim: #C9BDB8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%; margin:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, #451B27 0%, var(--wine-black) 55%),
+      var(--wine-black);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding:28px 20px 40px;
+    overflow-x:hidden;
+  }
+
+  .eyebrow{
+    font-family:'Cinzel',serif;
+    letter-spacing:0.28em;
+    font-size:11px;
+    color:var(--gold-dim);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Cinzel',serif;
+    font-weight:600;
+    font-size:22px;
+    letter-spacing:0.04em;
+    color:var(--gold);
+    margin:0 0 26px;
+    text-align:center;
+  }
+
+  /* ---- SETUP VIEW ---- */
+  .setup{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .card-panel{
+    background:linear-gradient(180deg, var(--wine) 0%, var(--wine-black) 100%);
+    border:1px solid rgba(201,161,94,0.25);
+    border-radius:16px;
+    padding:20px;
+  }
+  .card-panel p{
+    font-size:13px;
+    line-height:1.55;
+    color:var(--cream-dim);
+    margin:0 0 14px;
+  }
+  textarea{
+    width:100%;
+    min-height:160px;
+    background:rgba(0,0,0,0.25);
+    border:1px solid rgba(201,161,94,0.3);
+    border-radius:10px;
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:12px;
+    resize:vertical;
+    line-height:1.5;
+  }
+  textarea::placeholder{color:#6b5c5e;}
+
+  .file-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:12px;
+  }
+  .file-btn{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--gold);
+    border:1px solid rgba(201,161,94,0.4);
+    background:transparent;
+    border-radius:8px;
+    padding:9px 14px;
+    cursor:pointer;
+  }
+  .file-name{
+    font-size:12px;
+    color:var(--cream-dim);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  input[type=file]{display:none;}
+
+  .primary-btn{
+    width:100%;
+    font-family:'Cinzel',serif;
+    font-weight:600;
+    letter-spacing:0.06em;
+    font-size:14px;
+    color:var(--wine-black);
+    background:linear-gradient(180deg, #E3C486, var(--gold));
+    border:none;
+    border-radius:10px;
+    padding:14px;
+    margin-top:16px;
+    cursor:pointer;
+    text-transform:uppercase;
+  }
+  .primary-btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .count-badge{
+    font-size:12px;
+    color:var(--gold-dim);
+    text-align:center;
+    margin-top:10px;
+  }
+
+  /* ---- DRAW VIEW ---- */
+  .draw-view{
+    width:100%;
+    max-width:420px;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+  }
+  .deck-status{
+    font-size:12px;
+    color:var(--gold-dim);
+    letter-spacing:0.08em;
+    margin-bottom:22px;
+    text-transform:uppercase;
+  }
+
+  .card-stage{
+    width:100%;
+    max-width:320px;
+    aspect-ratio: 3/4.3;
+    perspective: 1400px;
+    margin-bottom:28px;
+  }
+  .card-inner{
+    position:relative;
+    width:100%;
+    height:100%;
+    transition: transform 0.7s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card-inner.flipped{ transform: rotateY(180deg); }
+
+  .card-face{
+    position:absolute;
+    inset:0;
+    border-radius:20px;
+    backface-visibility:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:26px;
+    text-align:center;
+  }
+  .card-back{
+    background:
+      repeating-linear-gradient(135deg, rgba(201,161,94,0.07) 0 2px, transparent 2px 14px),
+      linear-gradient(160deg, var(--wine) 0%, var(--wine-black) 100%);
+    border:1px solid rgba(201,161,94,0.35);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .card-back::after{
+    content:'♥';
+    font-size:34px;
+    color:var(--gold-dim);
+    opacity:0.6;
+  }
+  .card-front{
+    background: linear-gradient(160deg, #3A1620 0%, #23101A 100%);
+    border:1px solid rgba(232,180,184,0.4);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.55);
+    transform: rotateY(180deg);
+    flex-direction:column;
+    gap:14px;
+  }
+  .card-front .label{
+    font-family:'Cinzel',serif;
+    font-size:10px;
+    letter-spacing:0.3em;
+    text-transform:uppercase;
+    color:var(--gold);
+    opacity:0.85;
+  }
+  .card-front .challenge-text{
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:22px;
+    line-height:1.4;
+    color:var(--cream);
+  }
+
+  .action-row{
+    display:flex;
+    gap:12px;
+    width:100%;
+    max-width:320px;
+  }
+  .btn{
+    flex:1;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    padding:13px;
+    border-radius:10px;
+    cursor:pointer;
+    border:1px solid rgba(201,161,94,0.4);
+    background:transparent;
+    color:var(--gold);
+  }
+  .btn.solid{
+    background:linear-gradient(180deg, #E3C486, var(--gold));
+    color:var(--wine-black);
+    border:none;
+  }
+  .btn:disabled{opacity:0.35; cursor:not-allowed;}
+  .toast{
+    margin-top:14px;
+    font-size:12px;
+    color:var(--blush);
+    opacity:0;
+    transition:opacity 0.3s;
+    height:14px;
+  }
+  .toast.show{opacity:1;}
+
+  .footer-link{
+    margin-top:26px;
+    font-size:12px;
+    color:var(--gold-dim);
+    text-decoration:underline;
+    cursor:pointer;
+    background:none;
+    border:none;
+  }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">a dois</div>
+  <h1>Baralho de Desafios</h1>
+
+  <!-- SETUP VIEW -->
+  <div class="setup" id="setupView">
+    <div class="card-panel">
+      <p>Cole sua lista de desafios abaixo — um por linha — ou importe um arquivo .txt. O app guarda tudo neste dispositivo e sorteia um de cada vez, sem repetir até acabar o baralho.</p>
+      <textarea id="pasteArea" placeholder="Ex:&#10;Mande um áudio contando o que sentiu na primeira vez que...&#10;Descreva em 3 frases o que quer fazer no próximo encontro...&#10;..."></textarea>
+      <div class="file-row">
+        <button class="file-btn" id="fileBtn">Importar .txt</button>
+        <span class="file-name" id="fileName">nenhum arquivo</span>
+        <input type="file" id="fileInput" accept=".txt">
+      </div>
+      <button class="primary-btn" id="saveBtn">Montar baralho</button>
+      <div class="count-badge" id="countBadge"></div>
+    </div>
+  </div>
+
+  <!-- DRAW VIEW -->
+  <div class="draw-view" id="drawView">
+    <div class="deck-status" id="deckStatus">0 restantes</div>
+    <div class="card-stage">
+      <div class="card-inner" id="cardInner">
+        <div class="card-face card-back"></div>
+        <div class="card-face card-front">
+          <div class="label">Desafio</div>
+          <div class="challenge-text" id="challengeText"></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="btn solid" id="drawBtn">Sortear</button>
+      <button class="btn" id="copyBtn" disabled>Copiar</button>
+    </div>
+    <div class="toast" id="toast">Copiado!</div>
+    <button class="footer-link" id="editLink">Editar baralho</button>
+  </div>
+
+<script>
+(function(){
+  const setupView = document.getElementById('setupView');
+  const drawView = document.getElementById('drawView');
+  const pasteArea = document.getElementById('pasteArea');
+  const fileBtn = document.getElementById('fileBtn');
+  const fileInput = document.getElementById('fileInput');
+  const fileName = document.getElementById('fileName');
+  const saveBtn = document.getElementById('saveBtn');
+  const countBadge = document.getElementById('countBadge');
+
+  const deckStatus = document.getElementById('deckStatus');
+  const cardInner = document.getElementById('cardInner');
+  const challengeText = document.getElementById('challengeText');
+  const drawBtn = document.getElementById('drawBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const toast = document.getElementById('toast');
+  const editLink = document.getElementById('editLink');
+
+  let fullDeck = [];   // todos os desafios
+  let remaining = [];  // ainda não sorteados nesta rodada
+  let current = null;
+
+  const STORE_KEY = 'baralho-desafios-v1';
+
+  function parseList(raw){
+    return raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      if(raw){
+        const data = JSON.parse(raw);
+        fullDeck = data.fullDeck || [];
+        remaining = data.remaining || [];
+        if(fullDeck.length){
+          pasteArea.value = fullDeck.join('\n');
+          showDrawView();
+          updateStatus();
+        }
+      }
+    }catch(e){ /* sem estado salvo ainda */ }
+  }
+
+  function saveState(){
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify({fullDeck, remaining}));
+    }catch(e){ console.error('Falha ao salvar', e); }
+  }
+
+  fileBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files[0];
+    if(!f) return;
+    fileName.textContent = f.name;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target.result;
+      const existing = pasteArea.value.trim();
+      pasteArea.value = existing ? existing + '\n' + text : text;
+    };
+    reader.readAsText(f);
+  });
+
+  pasteArea.addEventListener('input', () => {
+    const n = parseList(pasteArea.value).length;
+    countBadge.textContent = n ? `${n} desafio${n>1?'s':''} detectado${n>1?'s':''}` : '';
+  });
+
+  saveBtn.addEventListener('click', async () => {
+    const list = parseList(pasteArea.value);
+    if(list.length === 0) return;
+    fullDeck = list;
+    remaining = [...list];
+    await saveState();
+    showDrawView();
+    updateStatus();
+  });
+
+  editLink.addEventListener('click', () => {
+    drawView.style.display = 'none';
+    setupView.style.display = 'flex';
+    pasteArea.value = fullDeck.join('\n');
+    countBadge.textContent = `${fullDeck.length} desafios no baralho atual`;
+  });
+
+  function showDrawView(){
+    setupView.style.display = 'none';
+    drawView.style.display = 'flex';
+  }
+
+  function updateStatus(){
+    deckStatus.textContent = remaining.length > 0
+      ? `${remaining.length} restante${remaining.length>1?'s':''} nesta rodada`
+      : 'baralho esgotado — próximo sorteio reinicia';
+  }
+
+  drawBtn.addEventListener('click', () => {
+    if(fullDeck.length === 0) return;
+    if(remaining.length === 0){
+      remaining = [...fullDeck];
+    }
+    const idx = Math.floor(Math.random() * remaining.length);
+    current = remaining[idx];
+    remaining.splice(idx, 1);
+    saveState();
+    updateStatus();
+
+    challengeText.textContent = current;
+    cardInner.classList.remove('flipped');
+    // força reflow pra reiniciar a animação mesmo em sorteios seguidos
+    void cardInner.offsetWidth;
+    requestAnimationFrame(() => {
+      cardInner.classList.add('flipped');
+    });
+    copyBtn.disabled = false;
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    if(!current) return;
+    try{
+      await navigator.clipboard.writeText(current);
+    }catch(e){
+      const ta = document.createElement('textarea');
+      ta.value = current;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1400);
+  });
+
+  loadState();
+
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+
+</body>
+</html>
